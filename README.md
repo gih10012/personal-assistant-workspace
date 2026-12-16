@@ -41,6 +41,10 @@ Select “依赖链” to inspect visible upstream blockers without changing the
 The walk follows only source-provided direct unresolved edges, up to six hops;
 missing and inaccessible references are not distinguished without source evidence.
 Run `node --test tests/dependency-path.test.ts` for the focused offline fixture.
+The selected item can also display an optional, caller-supplied detail record
+keyed by its original ID: purpose, scope, next step, acceptance and result.
+Missing fields are shown as “未返回”, even when a synthetic item is accepted.
+Business details are plain text and remain separate from the source status.
 
 The reusable `TaskWorkbench` accepts the caller's business `WorkItem[]` and a
 separate, explicit list of completed **business** states. It has no implicit

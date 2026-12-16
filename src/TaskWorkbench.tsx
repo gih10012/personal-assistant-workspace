@@ -4,19 +4,22 @@ import type { Dependency, WorkItem } from './work-graph.ts';
 import { buildWorkGraph } from './work-graph.ts';
 import { buildBusinessBoard } from './work-board.ts';
 import { DependencyPathView } from './DependencyPathView.tsx';
+import { WorkItemDetailPanel } from './WorkItemDetails.tsx';
+import type { WorkItemDetailsById } from './WorkItemDetails.tsx';
 
 type WorkspaceView = 'tree' | 'board' | 'dependencies';
 
 export interface TaskWorkbenchProps {
   readonly items: readonly WorkItem[];
   readonly completeBusinessStates: readonly string[];
+  readonly detailsById?: WorkItemDetailsById;
 }
 
 const dependencyLabels: Record<Dependency['state'], string> = {
   satisfied: '已满足', unconfirmed: '未确认完成', missing: '依赖未返回', cyclic: '循环依赖',
 };
 
-export function TaskWorkbench({ items, completeBusinessStates }: TaskWorkbenchProps) {
+export function TaskWorkbench({ items, completeBusinessStates, detailsById }: TaskWorkbenchProps) {
   const result = useMemo(() => {
     try { return { graph: buildWorkGraph(items, completeBusinessStates) }; }
     catch (error) {
@@ -157,6 +160,7 @@ export function TaskWorkbench({ items, completeBusinessStates }: TaskWorkbenchPr
         <h2 id={idPrefix + '-details'}>{item.title}</h2>
         <dl className="facts"><div><dt>原始 ID</dt><dd><code>{item.id}</code></dd></div>
           <div><dt>业务状态</dt><dd className="chip">{item.state}</dd></div></dl>
+        <WorkItemDetailPanel detail={detailsById?.get(item.id)} />
         {issue && <p className="notice" role="status">{issue === 'missing' ? '父任务未返回' : '父子层级成环'}：
           <code>{item.parentId}</code>。仅调整展示位置，原关联未改动。</p>}
         <div className="panel-top"><h3>依赖检查</h3>
