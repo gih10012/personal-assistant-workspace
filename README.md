@@ -28,15 +28,19 @@ rollouts public. Only synthetic examples belong in this repository.
 
 See [AGENTS.md](AGENTS.md) and [PLAN.md](PLAN.md) before implementation.
 
-## Read-only task tree and board
+## Read-only task tree, board and dependency chain
 
-This branch implements two views of the same Workspace records, not the full workbench. The
+These views share Workspace business records, but do not implement the full workbench. The
 default route uses only synthetic `DEMO-*` records. Expand “准备社团活动物料”,
 select “准备打印版”, then use “定位” to reveal and focus its pending dependency
 “确认活动日期”. Switch to “看板” to see the same selected item by its
 source status, then return to “任务树” to reveal its original hierarchy.
 A missing dependency is shown by original ID rather than silently being treated
 as ready. The board is read-only: selecting a card does not change its status.
+Select “依赖链” to inspect visible upstream blockers without changing the selection.
+The walk follows only source-provided direct unresolved edges, up to six hops;
+missing and inaccessible references are not distinguished without source evidence.
+Run `node --test tests/dependency-path.test.ts` for the focused offline fixture.
 
 The reusable `TaskWorkbench` accepts the caller's business `WorkItem[]` and a
 separate, explicit list of completed **business** states. It has no implicit

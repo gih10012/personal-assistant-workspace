@@ -63,7 +63,8 @@ code { overflow-wrap: anywhere; }
 .view-selector { display: flex; }
 .view-selector button { border: 1px solid var(--line); background: var(--surface); padding: .35rem .65rem; }
 .view-selector button:first-child { border-radius: .45rem 0 0 .45rem; }
-.view-selector button:last-child { border-radius: 0 .45rem .45rem 0; border-inline-start: 0; }
+.view-selector button + button { border-inline-start: 0; }
+.view-selector button:last-child { border-radius: 0 .45rem .45rem 0; }
 .view-selector button[aria-pressed="true"] { background: var(--active); color: var(--accent); font-weight: 690; }
 .board-grid { grid-template-columns: minmax(0, 1.5fr) minmax(15rem, 1fr); }
 .board-caption { margin: 0 0 .9rem; }
@@ -75,6 +76,11 @@ code { overflow-wrap: anywhere; }
 .board-card { width: 100%; border: 1px solid var(--line); background: var(--surface); flex-direction: column; align-items: start; }
 .board-card code { color: var(--muted); font-weight: normal; font-size: .76rem; }
 
+.dependency-crumbs { padding-inline-start: 1.6rem; margin: 0 0 1rem; }
+.dependency-crumbs li { margin-block: .35rem; overflow-wrap: anywhere; }
+.dependency-crumbs [aria-current="step"] { color: var(--accent); font-weight: 690; }
+.dependency-path h3 { margin: 0 0 .6rem; }
+.dependency-path h3:focus { outline: 2px solid var(--accent); outline-offset: .2rem; }
 @media (max-width: 43rem) {
   main { margin: 1.3rem auto 2rem; }
   .workspace-grid, .board-grid { grid-template-columns: minmax(0, 1fr); }
