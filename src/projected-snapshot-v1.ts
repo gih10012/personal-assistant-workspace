@@ -7,7 +7,7 @@ const OPTIONAL = ['owner', 'configured_model', 'configured_effort', 'quota_polic
 const AGENT = ['id', 'project_id', 'task_id', 'activity', 'observed_at', 'name',
   'configured_model', 'configured_effort', 'observed_model', 'observed_effort'];
 const STATES = new Set(['backlog', 'ready', 'in_progress', 'waiting_quota', 'waiting_owner',
-  'waiting_merge', 'pending_acceptance', 'done', 'cancelled']);
+  'waiting_merge', 'pending_acceptance', 'done', 'cancelled', 'unknown']);
 
 export interface ProjectedSnapshotItem extends WorkItem {
   readonly recordedStatus?: string;
