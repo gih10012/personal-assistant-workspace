@@ -13,7 +13,7 @@ createRoot(mount).render(
       <header className="intro">
         <p className="kicker">PERSONAL ASSISTANT WORKSPACE</p>
         <h1>工作事项</h1>
-        <p className="intro-copy">展开子任务，查看卡住当前工作的依赖。</p>
+        <p className="intro-copy">用任务树浏览层级，或用看板按业务状态查看依赖。</p>
         <p className="chip demo">合成演示 · 未连接真实工作区</p>
       </header>
       <TaskWorkbench items={demoItems} completeBusinessStates={demoCompleteBusinessStates} />
