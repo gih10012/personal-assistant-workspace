@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { Dependency, WorkItem } from './work-graph.ts';
 import { buildWorkGraph } from './work-graph.ts';
+import { buildBusinessBoard } from './work-board.ts';
 
 export interface TaskWorkbenchProps {
   readonly items: readonly WorkItem[];
@@ -20,6 +21,8 @@ export function TaskWorkbench({ items, completeBusinessStates }: TaskWorkbenchPr
     }
   }, [items, completeBusinessStates]);
   const graph = result.graph;
+  const statusGroups = useMemo(() => graph ? buildBusinessBoard(graph) : [], [graph]);
+  const [view, setView] = useState<'tree' | 'board'>('tree');
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
   const [selectedId, setSelectedId] = useState<string>();
   const [focusId, setFocusId] = useState<string>();
@@ -46,7 +49,7 @@ export function TaskWorkbench({ items, completeBusinessStates }: TaskWorkbenchPr
     });
   }
 
-  function reveal(id: string) {
+  function expandAncestors(id: string) {
     const parents = graph?.displayParent;
     if (!parents) return;
     setExpanded(before => {
@@ -56,8 +59,31 @@ export function TaskWorkbench({ items, completeBusinessStates }: TaskWorkbenchPr
       }
       return next;
     });
+  }
+
+  function reveal(id: string) {
+    expandAncestors(id);
     setSelectedId(id);
     setFocusId(id);
+  }
+
+  function switchView(next: 'tree' | 'board') {
+    if (next === 'tree' && item) expandAncestors(item.id);
+    setView(next);
+  }
+
+  function selectButton(task: WorkItem, blockers: number, onBoard = false) {
+    return (
+      <button className={onBoard ? 'task-select board-card' : 'task-select'} type="button"
+          aria-current={item?.id === task.id || undefined} onClick={() => setSelectedId(task.id)} ref={element => {
+            if (element) selectors.current.set(task.id, element);
+            else selectors.current.delete(task.id);
+          }}>
+        <span>{task.title}</span>
+        {onBoard && <code>{task.id}</code>}
+        {blockers > 0 && <span className="chip warning">{blockers} 项依赖待核对</span>}
+      </button>
+    );
   }
 
   function rows(items: readonly WorkItem[]): ReactElement[] {
@@ -65,7 +91,6 @@ export function TaskWorkbench({ items, completeBusinessStates }: TaskWorkbenchPr
       const nested = graph!.children.get(task.id) ?? [];
       const open = expanded.has(task.id);
       const groupId = idPrefix + '-children-' + Array.from(task.id, char => char.codePointAt(0)!.toString(16)).join('-');
-      const chosen = item?.id === task.id;
       const blockers = (graph!.dependencies.get(task.id) ?? []).filter(dep => dep.state !== 'satisfied').length;
       return (
         <li key={task.id}>
@@ -77,14 +102,7 @@ export function TaskWorkbench({ items, completeBusinessStates }: TaskWorkbenchPr
                   <span aria-hidden="true">{open ? '▾' : '▸'}</span>
                 </button>
               : <span className="twisty-space" aria-hidden="true" />}
-            <button className="task-select" type="button" aria-current={chosen || undefined}
-                onClick={() => setSelectedId(task.id)} ref={element => {
-                  if (element) selectors.current.set(task.id, element);
-                  else selectors.current.delete(task.id);
-                }}>
-              <span>{task.title}</span>
-              {blockers > 0 && <span className="chip warning">{blockers} 项依赖待核对</span>}
-            </button>
+            {selectButton(task, blockers)}
           </div>
           {nested.length > 0 && <ul id={groupId} className="tree children" hidden={!open}>
             {open && rows(nested)}
@@ -98,12 +116,35 @@ export function TaskWorkbench({ items, completeBusinessStates }: TaskWorkbenchPr
   const blocking = dependencies.filter(dep => dep.state !== 'satisfied');
   const issue = graph.parentIssues.get(item.id);
   return (
-    <div className="workspace-grid">
-      <section aria-label="任务树" className="panel">
+    <div className={'workspace-grid' + (view === 'board' ? ' board-grid' : '')}>
+      <section aria-labelledby={idPrefix + '-items'} className="panel">
         <div className="panel-top">
-          <h2>任务树</h2><span className="muted">{items.length} 项</span>
+          <h2 id={idPrefix + '-items'}>{view === 'tree' ? '任务树' : '业务看板'}</h2>
+          <span className="muted">{items.length} 项</span>
+          <div className="view-selector" role="group" aria-label="展示方式">
+            <button type="button" aria-pressed={view === 'tree'} onClick={() => switchView('tree')}>任务树</button>
+            <button type="button" aria-pressed={view === 'board'} onClick={() => switchView('board')}>看板</button>
+          </div>
         </div>
-        <ul className="tree">{rows(graph.roots)}</ul>
+        {view === 'tree' ? <ul className="tree">{rows(graph.roots)}</ul> :
+          <>
+            <p className="muted board-caption">按业务源显示的状态分组。点击卡片查看依赖。</p>
+            <div className="status-board">
+              {statusGroups.map((group, index) => {
+                const labelId = idPrefix + '-state-' + index;
+                return (
+                  <section className="status-column" aria-labelledby={labelId} key={group.state}>
+                    <header><h3 id={labelId}>{group.state.trim() ? group.state :
+                      '空白状态 ' + JSON.stringify(group.state)}</h3>
+                      <span className="muted">{group.cards.length} 项</span></header>
+                    <ul role="list">{group.cards.map(card => (
+                      <li key={card.item.id}>{selectButton(card.item, card.blockerCount, true)}</li>
+                    ))}</ul>
+                  </section>
+                );
+              })}
+            </div>
+          </>}
       </section>
       <section aria-labelledby={idPrefix + '-details'} className="panel">
         <p className="kicker">业务事项</p>

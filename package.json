@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
-    "test": "node --test tests/work-graph.test.ts"
+    "test": "node --test tests/work-graph.test.ts tests/work-board.test.ts"
   },
   "dependencies": {
     "react": "19.3.1",
