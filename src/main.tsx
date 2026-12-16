@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { demoCompleteBusinessStates, demoItems } from './demo.ts';
+import { demoCompleteBusinessStates, demoDetails, demoItems } from './demo.ts';
 import { TaskWorkbench } from './TaskWorkbench.tsx';
 import './styles.css';
 
@@ -16,7 +16,7 @@ createRoot(mount).render(
         <p className="intro-copy">用任务树浏览层级，或用看板按业务状态查看依赖。</p>
         <p className="chip demo">合成演示 · 未连接真实工作区</p>
       </header>
-      <TaskWorkbench items={demoItems} completeBusinessStates={demoCompleteBusinessStates} />
+      <TaskWorkbench items={demoItems} completeBusinessStates={demoCompleteBusinessStates} detailsById={demoDetails} />
     </main>
   </StrictMode>,
 );
