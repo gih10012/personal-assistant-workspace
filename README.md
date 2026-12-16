@@ -46,7 +46,7 @@ relations. The demonstration is not connected to AMITA or production.
 With Node.js 24 and the pinned npm dependencies available:
 
 ```sh
-npm install --ignore-scripts --no-audit --no-fund
+npm ci --ignore-scripts --no-audit --no-fund
 npm run dev
 ```
 
