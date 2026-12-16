@@ -3,6 +3,9 @@ import type { ReactElement } from 'react';
 import type { Dependency, WorkItem } from './work-graph.ts';
 import { buildWorkGraph } from './work-graph.ts';
 import { buildBusinessBoard } from './work-board.ts';
+import { DependencyPathView } from './DependencyPathView.tsx';
+
+type WorkspaceView = 'tree' | 'board' | 'dependencies';
 
 export interface TaskWorkbenchProps {
   readonly items: readonly WorkItem[];
@@ -22,7 +25,7 @@ export function TaskWorkbench({ items, completeBusinessStates }: TaskWorkbenchPr
   }, [items, completeBusinessStates]);
   const graph = result.graph;
   const statusGroups = useMemo(() => graph ? buildBusinessBoard(graph) : [], [graph]);
-  const [view, setView] = useState<'tree' | 'board'>('tree');
+  const [view, setView] = useState<WorkspaceView>('tree');
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
   const [selectedId, setSelectedId] = useState<string>();
   const [focusId, setFocusId] = useState<string>();
@@ -67,7 +70,7 @@ export function TaskWorkbench({ items, completeBusinessStates }: TaskWorkbenchPr
     setFocusId(id);
   }
 
-  function switchView(next: 'tree' | 'board') {
+  function switchView(next: WorkspaceView) {
     if (next === 'tree' && item) expandAncestors(item.id);
     setView(next);
   }
@@ -119,14 +122,17 @@ export function TaskWorkbench({ items, completeBusinessStates }: TaskWorkbenchPr
     <div className={'workspace-grid' + (view === 'board' ? ' board-grid' : '')}>
       <section aria-labelledby={idPrefix + '-items'} className="panel">
         <div className="panel-top">
-          <h2 id={idPrefix + '-items'}>{view === 'tree' ? '任务树' : '业务看板'}</h2>
+          <h2 id={idPrefix + '-items'}>{view === 'tree' ? '任务树' : view === 'board' ? '业务看板' : '依赖链'}</h2>
           <span className="muted">{items.length} 项</span>
           <div className="view-selector" role="group" aria-label="展示方式">
             <button type="button" aria-pressed={view === 'tree'} onClick={() => switchView('tree')}>任务树</button>
             <button type="button" aria-pressed={view === 'board'} onClick={() => switchView('board')}>看板</button>
+            <button type="button" aria-pressed={view === 'dependencies'}
+              onClick={() => switchView('dependencies')}>依赖链</button>
           </div>
         </div>
         {view === 'tree' ? <ul className="tree">{rows(graph.roots)}</ul> :
+          view === 'dependencies' ? <DependencyPathView key={item.id} graph={graph} rootId={item.id} /> :
           <>
             <p className="muted board-caption">按业务源显示的状态分组。点击卡片查看依赖。</p>
             <div className="status-board">
@@ -166,7 +172,7 @@ export function TaskWorkbench({ items, completeBusinessStates }: TaskWorkbenchPr
             <span className={dep.state === 'satisfied' ? 'chip good' : 'chip warning'}>
               {dependencyLabels[dep.state]}
             </span>
-            {dep.target && <button type="button" className="jump" onClick={() => reveal(dep.id)}
+            {view !== 'dependencies' && dep.target && <button type="button" className="jump" onClick={() => reveal(dep.id)}
               aria-label={'定位依赖任务 ' + dep.target.title}>定位 ↗</button>}
             {!dep.target && <small>请从业务源核对原 ID</small>}
           </li>)}
