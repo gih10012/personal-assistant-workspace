@@ -28,6 +28,33 @@ rollouts public. Only synthetic examples belong in this repository.
 
 See [AGENTS.md](AGENTS.md) and [PLAN.md](PLAN.md) before implementation.
 
+## Read-only task tree development slice
+
+This branch implements one Workspace surface, not the full workbench. The
+default route uses only synthetic `DEMO-*` records. Expand “准备社团活动物料”,
+select “准备打印版”, then use “定位” to reveal and focus its pending dependency
+“确认活动日期”. A missing dependency is shown by original ID rather than
+silently being treated as ready.
+
+The reusable `TaskWorkbench` accepts the caller's business `WorkItem[]` and a
+separate, explicit list of completed **business** states. It has no implicit
+source, network call, authentication, persistence, or writes. Rendered state
+and IDs come from the source; dependency checks never authorize execution.
+Missing parents and hierarchy cycles are surfaced without changing original
+relations. The demonstration is not connected to AMITA or production.
+
+With Node.js 24 and the pinned npm dependencies available:
+
+```sh
+npm install --ignore-scripts --no-audit --no-fund
+npm run dev
+```
+
+Open the local URL printed by Vite. `npm run build` type-checks and builds the
+static demo; `node --test tests/work-graph.test.ts` checks the dependency
+projection without installing any packages. No authenticated integration or
+deployment is performed by these checks.
+
 Upstream contracts:
 [stage](https://github.com/gih10012/personal-assistant-mesh/blob/main/docs/STAGE-WORKSPACE-2026-10-21.md),
 [Leader governance](https://github.com/gih10012/personal-assistant-mesh/blob/main/docs/LEADER-GOVERNANCE-2026-10-21.md).
