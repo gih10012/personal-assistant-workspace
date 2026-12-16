@@ -28,13 +28,15 @@ rollouts public. Only synthetic examples belong in this repository.
 
 See [AGENTS.md](AGENTS.md) and [PLAN.md](PLAN.md) before implementation.
 
-## Read-only task tree development slice
+## Read-only task tree and board
 
-This branch implements one Workspace surface, not the full workbench. The
+This branch implements two views of the same Workspace records, not the full workbench. The
 default route uses only synthetic `DEMO-*` records. Expand “准备社团活动物料”,
 select “准备打印版”, then use “定位” to reveal and focus its pending dependency
-“确认活动日期”. A missing dependency is shown by original ID rather than
-silently being treated as ready.
+“确认活动日期”. Switch to “看板” to see the same selected item by its
+source status, then return to “任务树” to reveal its original hierarchy.
+A missing dependency is shown by original ID rather than silently being treated
+as ready. The board is read-only: selecting a card does not change its status.
 
 The reusable `TaskWorkbench` accepts the caller's business `WorkItem[]` and a
 separate, explicit list of completed **business** states. It has no implicit
@@ -51,8 +53,8 @@ npm run dev
 ```
 
 Open the local URL printed by Vite. `npm run build` type-checks and builds the
-static demo; `node --test tests/work-graph.test.ts` checks the dependency
-projection without installing any packages. No authenticated integration or
+static demo; `npm test` checks the dependency projection and exact status grouping
+without installing any packages. No authenticated integration or
 deployment is performed by these checks.
 
 Upstream contracts:
