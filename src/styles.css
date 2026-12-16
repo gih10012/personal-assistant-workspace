@@ -51,6 +51,12 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .facts { display: flex; gap: .65rem 1.7rem; flex-wrap: wrap; margin: .9rem 0 1.65rem; }
 .facts dt { color: var(--muted); font-size: .82rem; margin-bottom: .25rem; }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
+.business-detail { border-block: 1px solid var(--line); padding-block: .8rem; margin-bottom: 1.1rem; }
+.business-detail dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .65rem 1rem; margin: .75rem 0; }
+.business-detail dl > div:first-child { grid-column: 1 / -1; }
+.business-detail dt { color: var(--muted); font-size: .82rem; margin-bottom: .2rem; }
+.business-detail dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.business-detail p { margin: 0; }
 code { overflow-wrap: anywhere; }
 .notice { border-inline-start: .2rem solid var(--warn); background: var(--warn-bg); color: var(--warn); padding: .6rem .7rem; }
 .dependency-list li { border-top: 1px solid var(--line); padding: .55rem 0; display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
