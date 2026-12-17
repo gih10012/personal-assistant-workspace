@@ -2,6 +2,7 @@ import { useId } from 'react';
 
 /** Explicit, already scoped business display text, not execution evidence. */
 export interface WorkItemDetails {
+  readonly summary?: string;
   readonly purpose?: string;
   readonly scope?: string;
   readonly nextStep?: string;
@@ -13,6 +14,7 @@ export type WorkItemDetailsById = ReadonlyMap<string, WorkItemDetails>;
 
 const fields = [
   ['nextStep', '下一步'],
+  ['summary', '业务说明'],
   ['purpose', '目的'],
   ['scope', '范围'],
   ['acceptance', '验收要求或记录'],
@@ -28,6 +30,7 @@ export function WorkItemDetailPanel({ detail }: { readonly detail?: WorkItemDeta
         {fields.map(([key, label]) => {
           const text = detail?.[key];
           const supplied = typeof text === 'string' && text.trim().length > 0;
+          if (key === 'summary' && !supplied) return null;
           return <div key={key}>
             <dt>{label}</dt>
             <dd className={supplied ? undefined : 'muted'}>{supplied ? text : '未返回'}</dd>
