@@ -11,8 +11,9 @@ test('projects redacted v1 only and does not turn hidden relationships into evid
     { id: 'gone', project_id: 'sample', deleted: true },
     { ...core, id: 'unrecognized', status: 'unknown', conflicted: false },
     { ...core, id: 'consumer', status: 'ready', conflicted: false, dependencies: ['conflict', 'gone', 'unrecognized'],
-      description: 'Not copied to adapter output' },
-  ], agents: [{ id: 'agent', project_id: 'sample', observed_at: 1 }],
+      description: 'Recorded description', next_step: 'Next action', acceptance: 'Review output',
+      result: '   ', plan: 'Not part of the displayed details' },
+  ], agents: [{ id: 'agent', project_id: 'sample', observed_at: null }],
   conflicts: [{ project_id: 'sample', entity_type: 'item' }], replica: {} };
   const view = parseProjectedSnapshotV1(payload, 'sample');
   assert.equal(view.relationshipCompleteness, 'unknown');
@@ -23,6 +24,13 @@ test('projects redacted v1 only and does not turn hidden relationships into evid
   assert.equal(view.items[2].state, 'unknown');
   assert.equal(view.items[3].state, 'unknown');
   assert.equal(Object.hasOwn(view.items[3], 'description'), false);
+  assert.deepEqual(view.items[3].detail, {
+    summary: 'Recorded description', nextStep: 'Next action', acceptance: 'Review output',
+  });
+  assert.equal(Object.hasOwn(view.items[1], 'detail'), false);
+  assert.throws(() => parseProjectedSnapshotV1({ ...payload, items: [
+    { ...payload.items[3], result: { raw: 'synthetic' } },
+  ] }, 'sample'), /invalid_projected/);
   assert.throws(() => parseProjectedSnapshotV1({ ...payload, items: [
     { ...payload.items[2], status: 'arbitrary' },
   ] }, 'sample'), /invalid_projected/);

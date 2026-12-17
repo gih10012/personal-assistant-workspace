@@ -11,16 +11,20 @@ export interface StatusGroup {
 }
 
 /** Group by exact source state, in first-seen order. Never infer a lifecycle. */
-export function buildBusinessBoard(graph: WorkGraph): readonly StatusGroup[] {
+export function buildBusinessBoard(
+  graph: WorkGraph,
+  displayState: (item: WorkItem) => string = item => item.state,
+): readonly StatusGroup[] {
   const states = new Map<string, StatusCard[]>();
   for (const item of graph.byId.values()) {
     const card = {
       item,
       blockerCount: (graph.dependencies.get(item.id) ?? []).filter(edge => edge.state !== 'satisfied').length,
     };
-    const cards = states.get(item.state);
+    const state = displayState(item);
+    const cards = states.get(state);
     if (cards) cards.push(card);
-    else states.set(item.state, [card]);
+    else states.set(state, [card]);
   }
   return [...states].map(([state, cards]) => ({ state, cards }));
 }

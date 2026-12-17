@@ -13,13 +13,18 @@ export interface TaskWorkbenchProps {
   readonly items: readonly WorkItem[];
   readonly completeBusinessStates: readonly string[];
   readonly detailsById?: WorkItemDetailsById;
+  readonly sourceStatesById?: ReadonlyMap<string, string>;
+  readonly conflictedIds?: ReadonlySet<string>;
+  readonly limitedRelationships?: boolean;
 }
 
 const dependencyLabels: Record<Dependency['state'], string> = {
   satisfied: '已满足', unconfirmed: '未确认完成', missing: '依赖未返回', cyclic: '循环依赖',
 };
 
-export function TaskWorkbench({ items, completeBusinessStates, detailsById }: TaskWorkbenchProps) {
+export function TaskWorkbench({
+  items, completeBusinessStates, detailsById, sourceStatesById, conflictedIds, limitedRelationships = false,
+}: TaskWorkbenchProps) {
   const result = useMemo(() => {
     try { return { graph: buildWorkGraph(items, completeBusinessStates) }; }
     catch (error) {
@@ -27,7 +32,8 @@ export function TaskWorkbench({ items, completeBusinessStates, detailsById }: Ta
     }
   }, [items, completeBusinessStates]);
   const graph = result.graph;
-  const statusGroups = useMemo(() => graph ? buildBusinessBoard(graph) : [], [graph]);
+  const statusGroups = useMemo(() => graph ? buildBusinessBoard(graph, item =>
+    sourceStatesById?.get(item.id) ?? item.state) : [], [graph, sourceStatesById]);
   const [view, setView] = useState<WorkspaceView>('tree');
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
   const [selectedId, setSelectedId] = useState<string>();
@@ -159,20 +165,21 @@ export function TaskWorkbench({ items, completeBusinessStates, detailsById }: Ta
         <p className="kicker">业务事项</p>
         <h2 id={idPrefix + '-details'}>{item.title}</h2>
         <dl className="facts"><div><dt>原始 ID</dt><dd><code>{item.id}</code></dd></div>
-          <div><dt>业务状态</dt><dd className="chip">{item.state}</dd></div></dl>
+          <div><dt>业务状态</dt><dd className="chip">{sourceStatesById?.get(item.id) ?? item.state}</dd></div></dl>
+        {conflictedIds?.has(item.id) && <p className="notice" role="status">业务源记录有冲突，不能据此确认完成或验收。</p>}
         <WorkItemDetailPanel detail={detailsById?.get(item.id)} />
         {issue && <p className="notice" role="status">{issue === 'missing' ? '父任务未返回' : '父子层级成环'}：
           <code>{item.parentId}</code>。仅调整展示位置，原关联未改动。</p>}
         <div className="panel-top"><h3>依赖检查</h3>
           <span className={blocking.length > 0 ? 'chip warning' : 'chip good'}>
-            {blocking.length > 0 ? blocking.length + ' 项未满足' : '当前未见依赖阻塞'}
+            {blocking.length > 0 ? blocking.length + ' 项未满足' : limitedRelationships ? '可见范围内未见阻塞' : '当前未见依赖阻塞'}
           </span>
         </div>
-        {dependencies.length === 0 && <p className="muted">输入记录未列出依赖。</p>}
+        {dependencies.length === 0 && <p className="muted">{limitedRelationships ? '此视图未收到可见依赖。' : '输入记录未列出依赖。'}</p>}
         {dependencies.length > 0 && <ul className="dependency-list">
           {dependencies.map(dep => <li key={dep.id}>
             <div><strong>{dep.target?.title ?? '依赖任务未返回'}</strong>
-              <p><code>{dep.id}</code>{dep.target && <> · 业务状态：{dep.target.state}</>}</p></div>
+              <p><code>{dep.id}</code>{dep.target && <> · 业务状态：{sourceStatesById?.get(dep.target.id) ?? dep.target.state}</>}</p></div>
             <span className={dep.state === 'satisfied' ? 'chip good' : 'chip warning'}>
               {dependencyLabels[dep.state]}
             </span>
@@ -181,7 +188,7 @@ export function TaskWorkbench({ items, completeBusinessStates, detailsById }: Ta
             {!dep.target && <small>请从业务源核对原 ID</small>}
           </li>)}
         </ul>}
-        <p className="muted note">只读检查。依赖满足不表示已执行或已获授权。</p>
+        <p className="muted note">{limitedRelationships ? '未返回的关系仍然未知。' : ''}只读检查。依赖满足不表示已执行或已获授权。</p>
       </section>
     </div>
   );

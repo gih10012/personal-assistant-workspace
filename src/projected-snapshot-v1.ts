@@ -11,13 +11,26 @@ const STATES = new Set(['backlog', 'ready', 'in_progress', 'waiting_quota', 'wai
 
 export interface ProjectedSnapshotItem extends WorkItem {
   readonly recordedStatus?: string;
+  readonly detail?: Readonly<{ summary?: string; nextStep?: string; acceptance?: string; result?: string }>;
   readonly conflicted: boolean;
   readonly deleted: boolean;
+}
+
+export interface ProjectedAgentObservation {
+  readonly id: string;
+  readonly activity?: string;
+  readonly name?: string;
+  readonly configuredModel?: string;
+  readonly configuredEffort?: string;
+  readonly observedModel?: string;
+  readonly observedEffort?: string;
+  readonly observedAt?: string;
 }
 
 export interface ProjectedSnapshotView {
   readonly relationshipCompleteness: 'unknown';
   readonly items: readonly ProjectedSnapshotItem[];
+  readonly agents: readonly ProjectedAgentObservation[];
 }
 
 function invalid(): never {
@@ -39,6 +52,15 @@ function text(value: unknown): string {
   return value;
 }
 
+function optionalDisplayText(row: Record<string, unknown>, key: string, maximum: number, budget: { remaining: number }): string | undefined {
+  if (!Object.hasOwn(row, key)) return undefined;
+  const value = row[key];
+  if (typeof value !== 'string' || value.length > maximum) return invalid();
+  budget.remaining -= value.length;
+  if (budget.remaining < 0) return invalid();
+  return value.trim() ? value : undefined;
+}
+
 function validateSafeFields(row: Record<string, unknown>): void {
   if (Object.hasOwn(row, 'documents')) {
     if (!Array.isArray(row.documents)) return invalid();
@@ -58,13 +80,29 @@ export function parseProjectedSnapshotV1(value: unknown, expectedProjectId: stri
   exact(object(root.replica), []);
   if (!Array.isArray(root.items) || !Array.isArray(root.agents) || !Array.isArray(root.conflicts)) return invalid();
   text(expectedProjectId);
-  // These rows are never returned. Reject mixed-project or raw expansions.
-  for (const value of root.agents) {
+  if (root.agents.length > 256) return invalid();
+  // The upstream 3,000,000 code-point cap permits at most twice as many UTF-16 units.
+  const budget = { remaining: 6_000_000 };
+  const read = (row: Record<string, unknown>, key: string, maximum = 262_144) =>
+    optionalDisplayText(row, key, maximum, budget);
+  const agentIds = new Set<string>();
+  const agents = Array.from(root.agents, value => {
     const row = object(value);
     exact(row, ['id', 'project_id'], AGENT);
-    if (row.project_id !== expectedProjectId) return invalid();
-    text(row.id);
-  }
+    const id = text(row.id);
+    if (row.project_id !== expectedProjectId || agentIds.has(id)) return invalid();
+    agentIds.add(id);
+    // Validated wire linkage is deliberately not retained or used to infer work.
+    if (Object.hasOwn(row, 'task_id') && row.task_id !== null) text(row.task_id);
+    return { id, name: read(row, 'name', 8_192),
+      activity: read(row, 'activity', 262_144),
+      configuredModel: read(row, 'configured_model', 8_192),
+      configuredEffort: read(row, 'configured_effort', 8_192),
+      observedModel: read(row, 'observed_model', 8_192),
+      observedEffort: read(row, 'observed_effort', 8_192),
+      observedAt: row.observed_at === null ? undefined : read(row, 'observed_at', 80) };
+  });
+  // Conflict details are never returned. Reject mixed-project or raw expansions.
   for (const value of root.conflicts) {
     const row = object(value);
     exact(row, ['project_id', 'entity_type']);
@@ -90,10 +128,21 @@ export function parseProjectedSnapshotV1(value: unknown, expectedProjectId: stri
     const parentId = row.parent_id === null ? undefined : text(row.parent_id);
     const dependencyIds = Array.from(row.dependencies, text);
     if (parentId === id || dependencyIds.includes(id) || new Set(dependencyIds).size !== dependencyIds.length) return invalid();
+    const summary = read(row, 'description');
+    const nextStep = read(row, 'next_step');
+    const acceptance = read(row, 'acceptance');
+    const result = read(row, 'result');
+    const detail = {
+      ...(summary === undefined ? {} : { summary }),
+      ...(nextStep === undefined ? {} : { nextStep }),
+      ...(acceptance === undefined ? {} : { acceptance }),
+      ...(result === undefined ? {} : { result }),
+    };
     // A visible, nonconflicted done record can satisfy a visible direct edge.
     // No state or absent edge proves the full relationship set or readiness.
     return { id, title, state: !row.conflicted && recordedStatus === 'done' ? 'done' : 'unknown',
-      parentId, dependencyIds, recordedStatus, deleted: false, conflicted: row.conflicted };
+      parentId, dependencyIds, recordedStatus, deleted: false, conflicted: row.conflicted,
+      ...(Object.keys(detail).length === 0 ? {} : { detail }) };
   });
-  return { items, relationshipCompleteness: 'unknown' };
+  return { items, agents, relationshipCompleteness: 'unknown' };
 }
