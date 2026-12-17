@@ -141,7 +141,8 @@ export function TaskWorkbench({
           </div>
         </div>
         {view === 'tree' ? <ul className="tree">{rows(graph.roots)}</ul> :
-          view === 'dependencies' ? <DependencyPathView key={item.id} graph={graph} rootId={item.id} /> :
+          view === 'dependencies' ? <DependencyPathView key={item.id} graph={graph} rootId={item.id}
+            sourceStatesById={sourceStatesById} /> :
           <>
             <p className="muted board-caption">按业务源显示的状态分组。点击卡片查看依赖。</p>
             <div className="status-board">

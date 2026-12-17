@@ -2,7 +2,9 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { WorkGraph } from './work-graph.ts';
 import { buildDependencyPath, MAX_DEPENDENCY_HOPS } from './dependency-path.ts';
 
-export function DependencyPathView({ graph, rootId }: { graph: WorkGraph; rootId: string }) {
+export function DependencyPathView({ graph, rootId, sourceStatesById }: {
+  graph: WorkGraph; rootId: string; sourceStatesById?: ReadonlyMap<string, string>;
+}) {
   const [trail, setTrail] = useState<readonly string[]>([]);
   const heading = useRef<HTMLHeadingElement>(null);
   const willFocus = useRef(false);
@@ -42,24 +44,27 @@ export function DependencyPathView({ graph, rootId }: { graph: WorkGraph; rootId
         <h3 id={id + '-edge-list'} ref={heading} tabIndex={-1}>直接依赖 · {path.current.title}</h3>
         {path.choices.length === 0 && <p className="muted">输入记录未列出直接依赖，不表示可执行。</p>}
         {path.choices.length > 0 && <ul className="dependency-list" role="list">
-          {path.choices.map(({ dependency: edge, stop }) => <li key={edge.id}>
-            <div>
-              <strong>{edge.target?.title ?? '依赖事项未返回'}</strong>
-              <p><code>{edge.id}</code>{edge.target &&
-                <> · 业务状态：{edge.target.state.trim() ? edge.target.state : '未知（空状态）'}</>}</p>
-              {stop === 'unavailable' && <small>缺失与不可见无法区分；不能视为已满足。</small>}
-              {stop === 'limit' && <small>已达路径上限。此依赖仍未确认完成。</small>}
-            </div>
-            <span className={stop === 'satisfied' ? 'chip good' : 'chip warning'}>
-              {stop === 'satisfied' ? '已满足' : stop === 'cyclic' ? '循环依赖' :
-                stop === 'unavailable' ? '未返回' :
-                (!edge.target?.state.trim() || edge.target.state.trim().toLowerCase() === 'unknown') ?
-                  '业务状态未知' : '未确认完成'}
-            </span>
-            {stop === undefined && edge.target && <button type="button" className="jump"
-              aria-label={'查看依赖 ' + edge.target.title + ' ' + edge.id}
-              onClick={() => visit([...visibleTrail, edge.id])}>看上游 ↗</button>}
-          </li>)}
+          {path.choices.map(({ dependency: edge, stop }) => {
+            const status = edge.target ? sourceStatesById?.get(edge.target.id) ?? edge.target.state : undefined;
+            return <li key={edge.id}>
+              <div>
+                <strong>{edge.target?.title ?? '依赖事项未返回'}</strong>
+                <p><code>{edge.id}</code>{edge.target &&
+                  <> · 业务状态：{status?.trim() ? status : '未知（空状态）'}</>}</p>
+                {stop === 'unavailable' && <small>缺失与不可见无法区分；不能视为已满足。</small>}
+                {stop === 'limit' && <small>已达路径上限。此依赖仍未确认完成。</small>}
+              </div>
+              <span className={stop === 'satisfied' ? 'chip good' : 'chip warning'}>
+                {stop === 'satisfied' ? '已满足' : stop === 'cyclic' ? '循环依赖' :
+                  stop === 'unavailable' ? '未返回' :
+                  (!status?.trim() || status.trim().toLowerCase() === 'unknown') ?
+                    '业务状态未知' : '未确认完成'}
+              </span>
+              {stop === undefined && edge.target && <button type="button" className="jump"
+                aria-label={'查看依赖 ' + edge.target.title + ' ' + edge.id}
+                onClick={() => visit([...visibleTrail, edge.id])}>看上游 ↗</button>}
+            </li>;
+          })}
         </ul>}
       </section>
       <p className="muted note">仅显示来源确认的关系。路径终点不等于就绪、已执行或已获授权。</p>
