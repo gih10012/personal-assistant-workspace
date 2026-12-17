@@ -19,6 +19,10 @@ test('projects only same-project agent observations and does not turn old or unk
   assert.equal(agents[1].configuredModel, undefined);
   assert.equal(observationAge(agents[0].observedAt, now), 'recent');
   assert.equal(observationAge('2026-01-01T11:55:00Z', now), 'stale');
+  const shortlyAfterMidnight = Date.parse('2026-01-02T00:01:00Z');
+  assert.equal(observationAge('2026-01-01T24:00:00Z', shortlyAfterMidnight), 'unknown');
+  assert.equal(observationAge('2026-01-02T00:00:00Z', shortlyAfterMidnight), 'recent');
+  assert.equal(observationAge('2026-01-02T00:00:00Z\n', shortlyAfterMidnight), 'unknown');
   for (const unknown of [agents[1].observedAt, '2026-01-01T12:01:00Z',
       '2025-02-31T01:00:00Z', '2026-01-01T11:55:00', 'malformed']) {
     assert.equal(observationAge(unknown, now), 'unknown');
