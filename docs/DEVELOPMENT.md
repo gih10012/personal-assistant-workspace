@@ -34,7 +34,9 @@ From the authenticated route's own lifecycle, call `setBinding({session,
 projectId, read})` outside React render/effects. Use a fresh opaque symbol on
 each session/scope change. The trusted host owns the stable, scoped, cancellable
 reader of the existing server-projected API v1 response, not a browser Bearer
-or an unprojected backend. Call `setBinding(null)` synchronously on logout,
+or an unprojected backend. The server-side DTO contract is documented in
+[the backend guide](../backend/README.md#authorized-browser-snapshot-view).
+Call `setBinding(null)` synchronously on logout,
 expiry, or read-grant loss, and `unmount()` when leaving the route. There is no
 implicit request or fallback. A verified gateway and read grant are still
 prerequisites; this source does not create either.
