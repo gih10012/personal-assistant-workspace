@@ -2,8 +2,9 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { WorkGraph } from './work-graph.ts';
 import { buildDependencyPath, MAX_DEPENDENCY_HOPS } from './dependency-path.ts';
 
-export function DependencyPathView({ graph, rootId, sourceStatesById }: {
+export function DependencyPathView({ graph, rootId, sourceStatesById, conflictedIds }: {
   graph: WorkGraph; rootId: string; sourceStatesById?: ReadonlyMap<string, string>;
+  conflictedIds?: ReadonlySet<string>;
 }) {
   const [trail, setTrail] = useState<readonly string[]>([]);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -51,6 +52,7 @@ export function DependencyPathView({ graph, rootId, sourceStatesById }: {
                 <strong>{edge.target?.title ?? '依赖事项未返回'}</strong>
                 <p><code>{edge.id}</code>{edge.target &&
                   <> · 业务状态：{status?.trim() ? status : '未知（空状态）'}</>}</p>
+                {edge.target && conflictedIds?.has(edge.id) && <small>业务源记录有冲突，不能据此确认完成。</small>}
                 {stop === 'unavailable' && <small>缺失与不可见无法区分；不能视为已满足。</small>}
                 {stop === 'limit' && <small>已达路径上限。此依赖仍未确认完成。</small>}
               </div>
