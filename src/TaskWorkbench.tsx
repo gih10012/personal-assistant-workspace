@@ -142,7 +142,7 @@ export function TaskWorkbench({
         </div>
         {view === 'tree' ? <ul className="tree">{rows(graph.roots)}</ul> :
           view === 'dependencies' ? <DependencyPathView key={item.id} graph={graph} rootId={item.id}
-            sourceStatesById={sourceStatesById} /> :
+            sourceStatesById={sourceStatesById} conflictedIds={conflictedIds} /> :
           <>
             <p className="muted board-caption">按业务源显示的状态分组。点击卡片查看依赖。</p>
             <div className="status-board">
@@ -181,6 +181,7 @@ export function TaskWorkbench({
           {dependencies.map(dep => <li key={dep.id}>
             <div><strong>{dep.target?.title ?? '依赖任务未返回'}</strong>
               <p><code>{dep.id}</code>{dep.target && <> · 业务状态：{sourceStatesById?.get(dep.target.id) ?? dep.target.state}</>}</p></div>
+            {dep.target && conflictedIds?.has(dep.id) && <small>业务源记录有冲突，不能据此确认完成。</small>}
             <span className={dep.state === 'satisfied' ? 'chip good' : 'chip warning'}>
               {dependencyLabels[dep.state]}
             </span>
