@@ -21,10 +21,18 @@ test('only explicit live pending acceptance in authorized projection is shown', 
   assert.equal(result.available, true);
   assert.equal(result.items.length, 50);
   assert.equal(result.omitted, 1);
+  const source = { kind: 'authorized-projection' as const, snapshot };
+  assert.equal(result.pageCount, 2);
+  assert.deepEqual(projectAcceptanceQueue(source, 1).items.map(row => row.id), ['more-49']);
+  assert.equal(projectAcceptanceQueue(source, 999).page, 1);
+  assert.equal(projectAcceptanceQueue(source, -5).page, 0);
+  assert.equal(projectAcceptanceQueue(source, Number.NaN).page, 0);
+  assert.equal(projectAcceptanceQueue({ ...source, snapshot: { ...snapshot, items: snapshot.items.slice(0, 2) } }, 1).page, 0);
+  assert.equal(projectAcceptanceQueue({ ...source, snapshot: { ...snapshot, items: [] } }, 5).pageCount, 0);
   assert.deepEqual(result.items[0], { id: 'pending', displayId: 'pending', title: 'Title pending',
     nextStep: 'Check <evidence>' });
   assert.equal(result.items[1]?.nextStep, undefined);
   assert.equal(result.items.some(item => ['merge', 'done', 'unknown', 'conflict', 'deleted'].includes(item.id)), false);
-  assert.deepEqual(projectAcceptanceQueue({ kind: 'demo' }), { available: false, items: [], omitted: 0 });
-  assert.deepEqual(projectAcceptanceQueue({ kind: 'unavailable' }), { available: false, items: [], omitted: 0 });
+  assert.deepEqual(projectAcceptanceQueue({ kind: 'demo' }), { available: false, items: [], omitted: 0, page: 0, pageCount: 0 });
+  assert.deepEqual(projectAcceptanceQueue({ kind: 'unavailable' }), { available: false, items: [], omitted: 0, page: 0, pageCount: 0 });
 });
