@@ -1,11 +1,15 @@
-import { useId } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { projectAcceptanceQueue } from './acceptance-queue.ts';
 import type { AcceptanceQueueSource } from './acceptance-queue.ts';
 
-/** This component has no action: it shows received business state only. */
+/** Pagination changes only the local presentation of the received snapshot. */
 export function AcceptanceQueue({ source }: { readonly source: AcceptanceQueueSource }) {
   const headingId = useId();
-  const queue = projectAcceptanceQueue(source);
+  const [requestedPage, setPage] = useState(0);
+  const queue = projectAcceptanceQueue(source, requestedPage);
+  useEffect(() => {
+    if (requestedPage !== queue.page) setPage(queue.page);
+  }, [requestedPage, queue.page]);
   return (
     <section aria-labelledby={headingId}>
       <h2 id={headingId}>待验收</h2>
@@ -21,7 +25,12 @@ export function AcceptanceQueue({ source }: { readonly source: AcceptanceQueueSo
             ))}
           </ul>
         )}
-      {queue.omitted > 0 && <p>另有 {queue.omitted} 项未在此处展示。</p>}
+      {queue.pageCount > 1 && <nav aria-label="待验收分页">
+        <button type="button" disabled={queue.page === 0} onClick={() => setPage(queue.page - 1)}>上一页</button>
+        <span role="status">第 {queue.page + 1} 页，共 {queue.pageCount} 页</span>
+        <button type="button" disabled={queue.page + 1 >= queue.pageCount}
+          onClick={() => setPage(queue.page + 1)}>下一页</button>
+      </nav>}
     </section>
   );
 }
