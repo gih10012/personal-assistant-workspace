@@ -21,6 +21,7 @@ export function AgentObservationsView({ agents, nowMs }: AgentObservationsViewPr
           <p>{labels[age]}{age !== 'unknown' && agent.observedAt
             ? <>：<time dateTime={agent.observedAt}>{agent.observedAt}</time></> : null}</p>
           <dl>
+            <dt>观测记录 ID</dt><dd><code>{agent.id}</code></dd>
             <dt>记录的活动</dt><dd>{agent.activity ?? '未记录'}</dd>
             <dt>配置的模型</dt><dd>{agent.configuredModel ?? '未记录'}</dd>
             <dt>配置的推理强度</dt><dd>{agent.configuredEffort ?? '未记录'}</dd>
