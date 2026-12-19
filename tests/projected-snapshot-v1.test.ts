@@ -61,3 +61,16 @@ test('keeps bounded explicitly projected documents on their task only', () => {
   assert.throws(() => parseProjectedSnapshotV1(snapshot([doc, doc]), 'p'));
   assert.throws(() => parseProjectedSnapshotV1(snapshot([{ ...doc, body: 'x'.repeat(262145) }]), 'p'));
 });
+
+test('keeps explicitly projected plan source without deriving a plan for other tasks', () => {
+  const row = (id: string) => ({ id, project_id: 'p', title: 'Task', status: 'ready',
+    parent_id: null, dependencies: [], deleted: false, conflicted: false });
+  const plan = '## Scope\n- Check prototype <draft>\n';
+  const snapshot = (value: unknown) => ({ items: [
+    { ...row('planned'), plan: value }, row('unspecified'), { ...row('blank'), plan: ' \n ' },
+  ], agents: [], conflicts: [], replica: {} });
+  const { items } = parseProjectedSnapshotV1(snapshot(plan), 'p');
+  assert.deepEqual(items.map(item => item.detail?.plan), [plan, undefined, undefined]);
+  assert.throws(() => parseProjectedSnapshotV1(snapshot('x'.repeat(262145)), 'p'), /invalid_projected/);
+  assert.throws(() => parseProjectedSnapshotV1(snapshot({ body: plan }), 'p'), /invalid_projected/);
+});
