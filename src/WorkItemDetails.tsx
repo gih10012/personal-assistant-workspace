@@ -8,6 +8,7 @@ export interface WorkItemDetails {
   readonly scope?: string;
   readonly nextStep?: string;
   readonly acceptance?: string;
+  readonly plan?: string;
   readonly result?: string;
   readonly documents?: readonly ProjectedDocument[];
 }
@@ -39,6 +40,10 @@ export function WorkItemDetailPanel({ detail }: { readonly detail?: WorkItemDeta
           </div>;
         })}
       </dl>
+      {detail?.plan && <details>
+        <summary>业务计划（Markdown 原文）</summary>
+        <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{detail.plan}</pre>
+      </details>}
       {detail?.documents && detail.documents.length > 0 && <>
         <h4>业务文档</h4>
         <ul>

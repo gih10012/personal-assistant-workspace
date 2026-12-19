@@ -17,7 +17,7 @@ export interface ProjectedDocument {
 
 export interface ProjectedSnapshotItem extends WorkItem {
   readonly recordedStatus?: string;
-  readonly detail?: Readonly<{ summary?: string; nextStep?: string; acceptance?: string; result?: string; documents?: readonly ProjectedDocument[] }>;
+  readonly detail?: Readonly<{ summary?: string; nextStep?: string; acceptance?: string; plan?: string; result?: string; documents?: readonly ProjectedDocument[] }>;
   readonly conflicted: boolean;
   readonly deleted: boolean;
 }
@@ -145,11 +145,13 @@ export function parseProjectedSnapshotV1(value: unknown, expectedProjectId: stri
     const summary = read(row, 'description');
     const nextStep = read(row, 'next_step');
     const acceptance = read(row, 'acceptance');
+    const plan = read(row, 'plan');
     const result = read(row, 'result');
     const detail = {
       ...(summary === undefined ? {} : { summary }),
       ...(nextStep === undefined ? {} : { nextStep }),
       ...(acceptance === undefined ? {} : { acceptance }),
+      ...(plan === undefined ? {} : { plan }),
       ...(result === undefined ? {} : { result }),
       ...(documents === undefined || documents.length === 0 ? {} : { documents }),
     };
