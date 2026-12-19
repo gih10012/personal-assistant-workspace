@@ -3,11 +3,12 @@ import type { ReactElement } from 'react';
 import type { Dependency, WorkItem } from './work-graph.ts';
 import { buildWorkGraph } from './work-graph.ts';
 import { buildBusinessBoard } from './work-board.ts';
+import { filterVisibleWorkItems } from './work-item-list.ts';
 import { DependencyPathView } from './DependencyPathView.tsx';
 import { WorkItemDetailPanel } from './WorkItemDetails.tsx';
 import type { WorkItemDetailsById } from './WorkItemDetails.tsx';
 
-type WorkspaceView = 'tree' | 'board' | 'dependencies';
+type WorkspaceView = 'tree' | 'list' | 'board' | 'dependencies';
 
 export interface TaskWorkbenchProps {
   readonly items: readonly WorkItem[];
@@ -35,6 +36,8 @@ export function TaskWorkbench({
   const statusGroups = useMemo(() => graph ? buildBusinessBoard(graph, item =>
     sourceStatesById?.get(item.id) ?? item.state) : [], [graph, sourceStatesById]);
   const [view, setView] = useState<WorkspaceView>('tree');
+  const [listQuery, setListQuery] = useState('');
+  const listed = useMemo(() => filterVisibleWorkItems(items, listQuery), [items, listQuery]);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
   const [selectedId, setSelectedId] = useState<string>();
   const [focusId, setFocusId] = useState<string>();
@@ -84,15 +87,15 @@ export function TaskWorkbench({
     setView(next);
   }
 
-  function selectButton(task: WorkItem, blockers: number, onBoard = false) {
+  function selectButton(task: WorkItem, blockers: number, variant: 'tree' | 'list' | 'board' = 'tree') {
     return (
-      <button className={onBoard ? 'task-select board-card' : 'task-select'} type="button"
+      <button className={variant === 'board' ? 'task-select board-card' : 'task-select'} type="button"
           aria-current={item?.id === task.id || undefined} onClick={() => setSelectedId(task.id)} ref={element => {
             if (element) selectors.current.set(task.id, element);
             else selectors.current.delete(task.id);
           }}>
         <span>{task.title}</span>
-        {onBoard && <code>{task.id}</code>}
+        {variant !== 'tree' && <code>{task.id}</code>}
         {blockers > 0 && <span className="chip warning">{blockers} 项依赖待核对</span>}
       </button>
     );
@@ -131,16 +134,26 @@ export function TaskWorkbench({
     <div className={'workspace-grid' + (view === 'board' ? ' board-grid' : '')}>
       <section aria-labelledby={idPrefix + '-items'} className="panel">
         <div className="panel-top">
-          <h2 id={idPrefix + '-items'}>{view === 'tree' ? '任务树' : view === 'board' ? '业务看板' : '依赖链'}</h2>
+          <h2 id={idPrefix + '-items'}>{view === 'tree' ? '任务树' : view === 'board' ? '业务看板' : view === 'list' ? '任务列表' : '依赖链'}</h2>
           <span className="muted">{items.length} 项</span>
           <div className="view-selector" role="group" aria-label="展示方式">
             <button type="button" aria-pressed={view === 'tree'} onClick={() => switchView('tree')}>任务树</button>
+            <button type="button" aria-pressed={view === 'list'} onClick={() => switchView('list')}>列表</button>
             <button type="button" aria-pressed={view === 'board'} onClick={() => switchView('board')}>看板</button>
             <button type="button" aria-pressed={view === 'dependencies'}
               onClick={() => switchView('dependencies')}>依赖链</button>
           </div>
         </div>
         {view === 'tree' ? <ul className="tree">{rows(graph.roots)}</ul> :
+          view === 'list' ? <>
+            <label htmlFor={idPrefix + '-list-search'}>按标题或原始 ID 筛选</label>
+            <input id={idPrefix + '-list-search'} type="search" value={listQuery} onChange={event => setListQuery(event.target.value)} />
+            <p role="status" className="muted">{listed.length === 0 ? '没有匹配的事项。' : '匹配 ' + listed.length + ' 项。'}</p>
+            {listed.length > 0 && <ul className="tree">
+              {listed.map(task => <li key={task.id}>{selectButton(task,
+                (graph.dependencies.get(task.id) ?? []).filter(dep => dep.state !== 'satisfied').length, 'list')}</li>)}
+            </ul>}
+          </> :
           view === 'dependencies' ? <DependencyPathView key={item.id} graph={graph} rootId={item.id}
             sourceStatesById={sourceStatesById} conflictedIds={conflictedIds} /> :
           <>
@@ -154,7 +167,7 @@ export function TaskWorkbench({
                       '空白状态 ' + JSON.stringify(group.state)}</h3>
                       <span className="muted">{group.cards.length} 项</span></header>
                     <ul role="list">{group.cards.map(card => (
-                      <li key={card.item.id}>{selectButton(card.item, card.blockerCount, true)}</li>
+                      <li key={card.item.id}>{selectButton(card.item, card.blockerCount, 'board')}</li>
                     ))}</ul>
                   </section>
                 );
