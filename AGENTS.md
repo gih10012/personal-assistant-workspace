@@ -1,5 +1,20 @@
 # Workspace implementation contract
 
+**Before creating a worktree**, read the latest [shared work log](https://github.com/gih10012/personal-assistant-mesh/blob/coordination/amita/SWARM-LOG.md)
+on the Mesh repository's `coordination/amita` branch. Reserve one row with the
+original task ID, owner, purpose, expected result, repository, base SHA, planned
+branch and start time. Confirm the remote row before starting. Update the same
+row immediately when work starts, changes hands, stalls, ships or stops.
+Include the commit or PR, verification and next action. If a worker lacks
+write access, the coordinator records and confirms the entry for it.
+Never force-push the log. Refresh the file and merge just your row on conflict.
+
+Start with [the current handoff](PLAN.md) and the Mesh
+[Dot guide](https://github.com/gih10012/personal-assistant-mesh/blob/main/docs/SWARM.md).
+The owner paused Dot's development team. Only an explicit owner resume
+allows the original Astra to resume dispatch. Do not create another team,
+reopen old work or infer a restart from a schedule or a quota reset.
+
 The real network Mesh Leader is project owner. Root supplies this approved
 contract and serialized shared operations; Root's bootstrap is not a Leader
 implementation. Preserve the Leader/project's native memory and operation IDs.
@@ -9,10 +24,10 @@ implementation. Preserve the Leader/project's native memory and operation IDs.
 Grade each business task and execution leaf before dispatch: D1 routine or
 bounded multi-step non-development, D2 bounded ordinary development, D3 advanced
 development/architecture/security/consistency. Record rationale, risk, priority,
-model, effort and quota policy separately. D1/D2 default GPT-6 Luna max; D3 uses
-a qualified stronger route, currently GPT-6.1 Sol high/max. If qualified advanced
-development quota is unavailable, WAIT. Never automatically substitute a free
-or lower-quality model. These are Mesh conventions, not official OpenAI grades.
+model, effort and quota policy separately. Use the [current Mesh policy](https://github.com/gih10012/personal-assistant-mesh/blob/main/docs/LEADER-GOVERNANCE-RUNTIME.md)
+for model and effort. Compare local and cloud routes by verified capability,
+budget, load and availability. Keep original checkpoints if no route qualifies.
+An old model preference is not a standing assignment.
 
 Local unit tests/builds and daily self-debugging may run. Unit-tested changes
 may deploy before acceptance. Integration trials, model comparisons, GUI/fault

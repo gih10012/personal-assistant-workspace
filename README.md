@@ -3,9 +3,12 @@
 A decentralized workspace for the owner's personal Mesh: durable business
 tasks, subtasks, dependencies, agents, plans and documents.
 
-The actual Mesh Leader owns implementation and delegates independent leaves.
-This initial repository contains the approved handoff, not a completed Web app.
-Development, merged code, deployment and acceptance are recorded separately.
+**开发先查[共用开发登记簿](https://github.com/gih10012/personal-assistant-mesh/blob/coordination/amita/SWARM-LOG.md)，再看 [PLAN.md](PLAN.md)。** 当前目标是登录后打开一条真实授权任务，
+查看计划和文档。默认 Vite 页面使用合成数据。真实宿主接入和验收仍待完成。
+请复用已有实现，先查[交付清单](docs/BRANCHES-2026-12-19.md)。
+
+The network Mesh Leader owns the application. The development coordinator
+integrates changes from independent branches and records delivery evidence.
 
 ## Approved first release
 

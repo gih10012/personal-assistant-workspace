@@ -1,26 +1,37 @@
-# First delivery plan
+# 工作台下一步 · PAM-008
 
-Status: approved handoff; no Web implementation, deployment or acceptance yet.
+**开新工作树前，先在 Mesh 的[共用开发登记簿](https://github.com/gih10012/personal-assistant-mesh/blob/coordination/amita/SWARM-LOG.md)登记并读回。** 每次状态变化立即更新原行，
+包括提交、合并、受阻和收尾。这里维护产品目标与验收路径，两仓共用一份进度。
 
-1. Leader reads the complete governance and project contracts, records task
-   difficulty/quality floor and splits independent branches with owners.
-2. Define the shared WorkItem/Document/ExecutionReference/AgentObservation and
-   replica-event API. Include task parents/dependencies, plans, revisions,
-   stable operation IDs and explicit waiting/deployment/acceptance states.
-3. Backend leaf: private local persistence, authenticated API, immutable events,
-   causal conflict retention, explicit agent merge resolution, role/backup
-   handoff and enrolled-peer incremental synchronization. No execution replay.
-4. Frontend leaf: responsive Chinese workbench, list/board/task tree/dependency
-   view, current agent work and task details with Markdown plans/documents.
-   Use the shared contract and mark synthetic data as synthetic.
-5. Integration leaf: mesh-workspace skill and actual runtime observations,
-   idempotent original43-ID import, versioned authenticated background updates,
-   weekly acceptance queue and visible replica freshness/conflicts.
-6. Leader runs bounded local units/builds, self-debug fixes and reports a
-   deployable version to Root. Root handles shared production cutover/publication.
-   Keep browser/integration/failover/model acceptance in the weekly queue.
+**目标**　本人从已登录的工作台按 ID 或标题找到一条真实任务，看见获授权的计划、文档和依赖。退出后不再显示该项目的数据。
 
-First acceptance batch: agent API edit appears in UI; subtask/plan/document
-consistency; replica/role handoff; partition edits merge without data loss or
-business replay; private data remains authenticated. Do not execute this batch
-as incidental development checks.
+**当前状态**　截至 2026-12-19，任务树、看板、搜索、计划和文档展示已有源码。
+默认首页仍是合成演示，真实面板需要宿主提供会话和读取授权。开发团队按本人指令暂停。
+恢复指令只交给原 Astra。请先读[总任务](https://github.com/gih10012/personal-assistant-mesh/blob/main/docs/TASKS.json)
+的 `current_work`，保留既有任务与分工。
+
+## 恢复后只交付这一条路径
+
+1. **确认已有入口。** 先查当前主干和受信宿主有没有可复用的 HTTPS 路由、登录会话与
+   单项目只读授权。找到即可沿用。缺少条件时，明确报告缺哪一步和谁能提供。
+2. **接通读取。** 复用 [已有后端和技能](docs/BRANCHES-2026-12-19.md) 与
+   [宿主面板](docs/DEVELOPMENT.md#authorized-workspace-host-panel)。
+   服务端按登录身份绑定一个允许读取的项目，只送获准字段。
+   页面通过 `mountAuthorizedWorkspace` 使用这份快照，令牌留在服务端。
+   身份、项目或授权变化时撤销旧绑定，迟到的响应不得重新显示。
+3. **从本人入口验证。** 打开一条授权任务，核对同一 ID、计划和文档。未授权字段不显示，
+   失权或退出立即清空，读取失败不切回演示数据。记录运行版本和脱敏结果，结束本项。
+
+已有接口但缺部署条件时，保留一个能运行的接入候选。没有新增证据，停止重复检查登录、
+重画看板或新增状态标签。不要对外公开私有地址、业务正文或登录材料。
+
+## 下一项再做写入
+
+WS-SKILL 与 WS-BACKEND 的既有实现各自有测试。合并前要核对实际请求。
+原 CLI 向 `changes` 加入 `project_id`，后端把项目范围从鉴权后的请求中取出，
+并拒绝多余字段。还要核对标识符、UTC 时间、执行轮次及回执字段。
+用隔离项目验证同一操作号只写一次、页面读回同一 ID、并发冲突和丢失回执后按原号查询。
+保留既有未知记录，不能更换操作号补发。
+
+之后继续原 43 项映射、子任务和文档编辑、受信副本交接、分区冲突合并与统一验收。
+详见[项目分工](docs/DEVELOPMENT.md)和[分支核对](docs/BRANCHES-2026-12-19.md)。
