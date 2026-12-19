@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import type { ProjectedDocument } from './projected-snapshot-v1.ts';
 
 /** Explicit, already scoped business display text, not execution evidence. */
 export interface WorkItemDetails {
@@ -8,6 +9,7 @@ export interface WorkItemDetails {
   readonly nextStep?: string;
   readonly acceptance?: string;
   readonly result?: string;
+  readonly documents?: readonly ProjectedDocument[];
 }
 
 export type WorkItemDetailsById = ReadonlyMap<string, WorkItemDetails>;
@@ -37,6 +39,17 @@ export function WorkItemDetailPanel({ detail }: { readonly detail?: WorkItemDeta
           </div>;
         })}
       </dl>
+      {detail?.documents && detail.documents.length > 0 && <>
+        <h4>业务文档</h4>
+        <ul>
+          {detail.documents.map(doc => <li key={doc.id}>
+            <details>
+              <summary>{doc.title.trim() ? doc.title : doc.id}</summary>
+              <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{doc.body}</pre>
+            </details>
+          </li>)}
+        </ul>
+      </>}
       <p className="muted">只展示来源提供的内容，不从任务状态推断验收或结果。</p>
     </section>
   );

@@ -9,9 +9,15 @@ const AGENT = ['id', 'project_id', 'task_id', 'activity', 'observed_at', 'name',
 const STATES = new Set(['backlog', 'ready', 'in_progress', 'waiting_quota', 'waiting_owner',
   'waiting_merge', 'pending_acceptance', 'done', 'cancelled', 'unknown']);
 
+export interface ProjectedDocument {
+  readonly id: string;
+  readonly title: string;
+  readonly body: string;
+}
+
 export interface ProjectedSnapshotItem extends WorkItem {
   readonly recordedStatus?: string;
-  readonly detail?: Readonly<{ summary?: string; nextStep?: string; acceptance?: string; result?: string }>;
+  readonly detail?: Readonly<{ summary?: string; nextStep?: string; acceptance?: string; result?: string; documents?: readonly ProjectedDocument[] }>;
   readonly conflicted: boolean;
   readonly deleted: boolean;
 }
@@ -61,16 +67,24 @@ function optionalDisplayText(row: Record<string, unknown>, key: string, maximum:
   return value.trim() ? value : undefined;
 }
 
-function validateSafeFields(row: Record<string, unknown>): void {
-  if (Object.hasOwn(row, 'documents')) {
-    if (!Array.isArray(row.documents)) return invalid();
-    for (const value of row.documents) {
-      const doc = object(value);
-      exact(doc, ['id', 'title', 'body']);
-      text(doc.id);
-      if (typeof doc.title !== 'string' || typeof doc.body !== 'string') invalid();
-    }
-  }
+function readDocuments(row: Record<string, unknown>, budget: { remaining: number }): readonly ProjectedDocument[] | undefined {
+  if (!Object.hasOwn(row, 'documents')) return undefined;
+  if (!Array.isArray(row.documents) || row.documents.length > 128) return invalid();
+  const ids = new Set<string>();
+  const bounded = (value: unknown, limit: number): string => {
+    if (typeof value !== 'string' || value.length > limit) return invalid();
+    budget.remaining -= value.length;
+    if (budget.remaining < 0) return invalid();
+    return value;
+  };
+  return Array.from(row.documents, value => {
+    const doc = object(value);
+    exact(doc, ['id', 'title', 'body']);
+    const id = text(bounded(doc.id, 128));
+    if (ids.has(id)) return invalid();
+    ids.add(id);
+    return { id, title: bounded(doc.title, 8192), body: bounded(doc.body, 262144) };
+  });
 }
 
 /** Only for the server-redacted v1 snapshot from an already authorized read. */
@@ -120,7 +134,7 @@ export function parseProjectedSnapshotV1(value: unknown, expectedProjectId: stri
       return { id, title: id, state: 'unknown', dependencyIds: [], deleted: true, conflicted: false };
     }
     exact(row, LIVE, [...LIVE, ...OPTIONAL, 'documents']);
-    validateSafeFields(row);
+    const documents = readDocuments(row, budget);
     const title = text(row.title);
     const recordedStatus = text(row.status);
     if (row.deleted !== false || typeof row.conflicted !== 'boolean' || !STATES.has(recordedStatus)
@@ -137,6 +151,7 @@ export function parseProjectedSnapshotV1(value: unknown, expectedProjectId: stri
       ...(nextStep === undefined ? {} : { nextStep }),
       ...(acceptance === undefined ? {} : { acceptance }),
       ...(result === undefined ? {} : { result }),
+      ...(documents === undefined || documents.length === 0 ? {} : { documents }),
     };
     // A visible, nonconflicted done record can satisfy a visible direct edge.
     // No state or absent edge proves the full relationship set or readiness.
