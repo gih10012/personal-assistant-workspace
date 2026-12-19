@@ -45,3 +45,19 @@ test('projects redacted v1 only and does not turn hidden relationships into evid
     { ...payload.items[1], title: 'stale tombstone content' },
   ] }, 'sample'), /invalid_projected/);
 });
+
+test('keeps bounded explicitly projected documents on their task only', () => {
+  const row = (id: string) => ({ id, project_id: 'p', title: 'Task', status: 'ready',
+    parent_id: null, dependencies: [], deleted: false, conflicted: false });
+  const doc = { id: 'note', title: 'Notes', body: 'A line\nAnother line' };
+  const snapshot = (documents: unknown) => ({ items: [
+    { ...row('first'), documents }, row('second'),
+    { id: 'deleted', project_id: 'p', deleted: true },
+  ], agents: [], conflicts: [], replica: {} });
+  const { items } = parseProjectedSnapshotV1(snapshot([doc]), 'p');
+  assert.deepEqual(items[0].detail?.documents, [doc]);
+  assert.equal(items[1].detail?.documents, undefined);
+  assert.equal(items[2].detail?.documents, undefined);
+  assert.throws(() => parseProjectedSnapshotV1(snapshot([doc, doc]), 'p'));
+  assert.throws(() => parseProjectedSnapshotV1(snapshot([{ ...doc, body: 'x'.repeat(262145) }]), 'p'));
+});
