@@ -3,23 +3,25 @@
 Runtime identities, task mappings, native model observations and worker receipts
 are private operational records stored outside this repository.
 
-Stable leaves (all D3, high risk, priority8; qualified gpt-6.1-sol/max requested,
-wait at checkpoint if quota unavailable; never substitute a weaker model):
+Reserve work in the [shared log](https://github.com/gih10012/personal-assistant-mesh/blob/coordination/amita/SWARM-LOG.md) first.
+Read [the current delivery plan](../PLAN.md) before opening a branch.
+The original WS identifiers below track the same PAM-008 work. A historical
+branch names a source of changes. Start integration from the current main
+and compare its tree before importing anything.
 
-| ID | Owner | Branch | Dependency | Next/evidence |
-|---|---|---|---|---|
-| WS-API | project Leader | workspace/leader | none | API-v1.md committed before leaves |
-| WS-BACKEND | backend specialist | workspace/backend | WS-API | private persistence/API/causal units |
-| WS-FRONTEND | frontend specialist | workspace/frontend | WS-API | Chinese React workbench/build |
-| WS-SKILL | integration specialist | workspace/skill | WS-API | API CLI/skill/import units |
-| WS-INTEGRATE | project Leader | workspace/leader | all leaves | review commits, units/build, private candidate |
-| WS-HANDOFF | project Leader | workspace/leader | backend | actual eligible second replica, role handoff pending |
-| WS-ACCEPT | project Leader | weekly queue | integrated candidate | no GUI/A2A/fault drill this development turn |
+| Work | Owner | Existing evidence | Next decision |
+|---|---|---|---|
+| WS-API | Project Leader | [API v1](API-v1.md) | Confirm the authenticated project and response fields. |
+| WS-BACKEND | Backend specialist | Original implementation up to `8472a07`, including `5de0a3d` | Check the private store and scoped projection against the current contract. |
+| WS-FRONTEND | Host specialist | Main contains the demo, authorized panel and session guard. | Connect the authenticated host, including revocation. |
+| WS-SKILL | Integration specialist | Local CLI and import history up to `b6219e3` | Compare a real client request to the API in an isolated project before a write. |
+| WS-INTEGRATE | Original coordinator | [Source inventory](BRANCHES-2026-12-19.md) | Show one authorized record on the actual host. |
+| WS-HANDOFF | Network Leader | Replica and conflict requirements retained | Rejoin two trusted replicas without replay. |
+| WS-ACCEPT | Network Leader | One coordinated acceptance window | Report the running revision and observed result separately. |
 
-Source code is public; task data, observations, authentication and execution
-receipts remain private. Configured versus observed model must remain separate;
-requested model is not proof of actual native selection. Installation/deployment
-and owner acceptance are separate statuses. No school business is inspected.
+The historical local commits may be unavailable from a cloud checkout. Ask
+the repository integrator for the reviewed source once, keep the item waiting
+and continue an independent task. Never export a working database or credentials.
 
 ### Authorized Workspace host panel
 
