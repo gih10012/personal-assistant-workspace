@@ -48,3 +48,16 @@ relationships are unknown. The acceptance list only shows explicit,
 non-conflicted pending records returned in scope; it has no action. The agent
 view distinguishes configured and timestamped observed model/effort and reports
 facts from a snapshot, not live availability.
+
+### Candidate same-origin host wiring
+
+An authenticated host can use `mountTrustedWorkspaceHost(element,
+{snapshotPath: '/workspace/api/snapshot'})` from `src/TrustedWorkspaceHost.tsx`.
+Call `setAuthorizedProject(projectId)` only after verified session/read-grant
+changes, and `setAuthorizedProject(null)` synchronously on logout, expiry or
+loss of grant; call `unmount()` on route exit. A current 401 or 403 also clears
+the binding, without allowing old responses to revoke a newer binding.
+The route path is fixed and credentials stay browser-managed. No browser
+query or token selects project scope. This helper is not a real host or
+deployment; the trusted session, matching same-origin endpoint and one
+verified project grant still have to be supplied by the operator.
