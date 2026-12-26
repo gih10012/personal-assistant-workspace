@@ -64,9 +64,11 @@ npm run dev
 ```
 
 Open the local URL printed by Vite. `npm run build` type-checks and builds the
-static demo; `npm test` checks the dependency projection and exact status grouping
-without installing any packages. No authenticated integration or
-deployment is performed by these checks.
+static demo. With Node.js 24 and Python 3.12 (`python3`) available, `npm test`
+runs all TypeScript tests, including a synthetic snapshot produced by the real
+Python projector. It requires no installed npm packages. For a browser check
+of the [authorized host panel](docs/DEVELOPMENT.md#isolated-host-checks), use
+the separate local fixture. These checks need no real session or deployment.
 
 Upstream contracts:
 [stage](https://github.com/gih10012/personal-assistant-mesh/blob/main/docs/STAGE-WORKSPACE-2026-10-21.md),

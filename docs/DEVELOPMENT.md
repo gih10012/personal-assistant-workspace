@@ -61,3 +61,20 @@ The route path is fixed and credentials stay browser-managed. No browser
 query or token selects project scope. This helper is not a real host or
 deployment; the trusted session, matching same-origin endpoint and one
 verified project grant still have to be supplied by the operator.
+
+### Isolated host checks
+
+From the repository root, run `npm test` with Node.js 24 and Python 3.12.
+The host contract test loads the Python projector's actual UTF-8 output into
+the same-origin reader and session gate. It covers narrower grants, stale
+responses and malformed or mixed-project snapshots. Run
+`python3 -m unittest discover -s backend` for the Python unit tests.
+
+With the pinned npm dependencies, Python Playwright and Chromium already
+available, run `python3 -m tests.authorized_host_browser`. Vite builds
+`mountTrustedWorkspaceHost` in memory. An isolated browser intercepts the
+synthetic origin and fixed read route without starting a server. The check
+selects a nested task by ID, expands the plan and document, inspects its
+dependency, and delays completed reads until after a narrower grant or
+logout. It also checks 401/403 responses and teardown. Production login,
+authorization and deployment still need independent verification.

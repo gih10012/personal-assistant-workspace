@@ -12,7 +12,7 @@ test('projects redacted v1 only and does not turn hidden relationships into evid
     { ...core, id: 'unrecognized', status: 'unknown', conflicted: false },
     { ...core, id: 'consumer', status: 'ready', conflicted: false, dependencies: ['conflict', 'gone', 'unrecognized'],
       description: 'Recorded description', next_step: 'Next action', acceptance: 'Review output',
-      result: '   ', plan: 'Not part of the displayed details' },
+      result: '   ', plan: 'Authorized plan' },
   ], agents: [{ id: 'agent', project_id: 'sample', observed_at: null }],
   conflicts: [{ project_id: 'sample', entity_type: 'item' }], replica: {} };
   const view = parseProjectedSnapshotV1(payload, 'sample');
@@ -25,7 +25,7 @@ test('projects redacted v1 only and does not turn hidden relationships into evid
   assert.equal(view.items[3].state, 'unknown');
   assert.equal(Object.hasOwn(view.items[3], 'description'), false);
   assert.deepEqual(view.items[3].detail, {
-    summary: 'Recorded description', nextStep: 'Next action', acceptance: 'Review output',
+    summary: 'Recorded description', nextStep: 'Next action', acceptance: 'Review output', plan: 'Authorized plan',
   });
   assert.equal(Object.hasOwn(view.items[1], 'detail'), false);
   assert.throws(() => parseProjectedSnapshotV1({ ...payload, items: [
@@ -73,4 +73,32 @@ test('keeps explicitly projected plan source without deriving a plan for other t
   assert.deepEqual(items.map(item => item.detail?.plan), [plan, undefined, undefined]);
   assert.throws(() => parseProjectedSnapshotV1(snapshot('x'.repeat(262145)), 'p'), /invalid_projected/);
   assert.throws(() => parseProjectedSnapshotV1(snapshot({ body: plan }), 'p'), /invalid_projected/);
+});
+
+test('enforces the projector identifier, collection and display bounds, including omitted metadata', () => {
+  const row = { id: 'A', project_id: 'p', title: 'Task', status: 'ready',
+    parent_id: null, dependencies: [], deleted: false, conflicted: false };
+  const snapshot = { items: [row], agents: [], conflicts: [], replica: {} };
+  const reject = (item: object) => assert.throws(() => parseProjectedSnapshotV1({
+    ...snapshot, items: [{ ...row, ...item }],
+  }, 'p'), /invalid_projected/);
+  for (const item of [
+    { id: 'p/' }, { id: 'x'.repeat(129) }, { parent_id: '../x' }, { dependencies: ['x\n'] },
+    { parent_id: 'outside' }, { dependencies: ['outside'] },
+    { dependencies: Array.from({ length: 257 }, (_, n) => 'D' + n) },
+    { documents: [{ id: 'not allowed', title: '', body: '' }] },
+    { title: '😀'.repeat(4097) }, { plan: '\uD800' }, { owner: { raw: 'hidden' } },
+    { configured_model: 'm'.repeat(8193) }, { priority: true }, { priority: 11 }, { difficulty: 'D4' },
+  ]) reject(item);
+  for (const invalid of [
+    { agents: [{ project_id: 'p', id: 'bad/id' }] },
+    { agents: [{ project_id: 'p', id: 'one', task_id: 'bad/id' }] },
+    { conflicts: [{ project_id: 'p', entity_type: 'other' }] },
+    { conflicts: Array(1001).fill({ project_id: 'p', entity_type: 'item' }) },
+    { items: Array.from({ length: 1001 }, (_, n) => ({ ...row, id: 'item' + n })) },
+  ]) assert.throws(() => parseProjectedSnapshotV1({ ...snapshot, ...invalid }, 'p'), /invalid_projected/);
+  const plan = '😀'.repeat(131072);
+  const items = Array.from({ length: 12 }, (_, n) => ({ ...row, id: 'item' + n, plan }));
+  assert.throws(() => parseProjectedSnapshotV1({ ...snapshot, items }, 'p'), /invalid_projected/);
+  assert.equal(parseProjectedSnapshotV1({ ...snapshot, items: items.slice(0, 11) }, 'p').items.length, 11);
 });
